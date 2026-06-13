@@ -1,53 +1,121 @@
 #include <stdio.h>
 #include <string.h>
 
-int search(char text[], char pattern[])
+#define d 256
+#define q 101
+
+void rabinKarp(char text[], char pattern[])
 {
-    int n = strlen(text);
-    int m = strlen(pattern);
+    int M = strlen(pattern);
+    int N = strlen(text);
 
-    for (int i = 0; i <= n - m; i++)
+    int i, j;
+    int p = 0; // hash value of pattern
+    int t = 0; // hash value of text window
+    int h = 1;
+
+    for (i = 0; i < M - 1; i++)
+        h = (h * d) % q;
+
+    for (i = 0; i < M; i++)
     {
-        int j;
-
-        for (j = 0; j < m; j++)
-        {
-            if (text[i + j] != pattern[j])
-                break;
-        }
-
-        if (j == m)
-            return 1;
+        p = (d * p + pattern[i]) % q;
+        t = (d * t + text[i]) % q;
     }
 
-    return 0;
+    for (i = 0; i <= N - M; i++)
+    {
+        if (p == t)
+        {
+            for (j = 0; j < M; j++)
+            {
+                if (text[i + j] != pattern[j])
+                    break;
+            }
+
+            if (j == M)
+            {
+                printf("Pattern found in fingerprint: %s\n", text);
+                return;
+            }
+        }
+
+        if (i < N - M)
+        {
+            t = (d * (t - text[i] * h) + text[i + M]) % q;
+
+            if (t < 0)
+                t += q;
+        }
+    }
 }
 
 int main()
 {
-    char database[3][20] = {
-        "AB12CD34",
-        "EF56GH78",
-        "IJ90KL12"};
+    char database[][20] =
+        {
+            "AB12CD34",
+            "EF56GH78",
+            "U90KL12"};
 
     char query[20];
 
-    printf("Enter fingerprint pattern: ");
+    printf("Enter query fingerprint pattern: ");
     scanf("%s", query);
 
     int found = 0;
 
     for (int i = 0; i < 3; i++)
     {
-        if (search(database[i], query))
+        int M = strlen(query);
+        int N = strlen(database[i]);
+
+        int p = 0, t = 0, h = 1;
+
+        for (int k = 0; k < M - 1; k++)
+            h = (h * d) % q;
+
+        for (int k = 0; k < M; k++)
         {
-            printf("Match Found in %s\n", database[i]);
-            found = 1;
+            p = (d * p + query[k]) % q;
+            t = (d * t + database[i][k]) % q;
         }
+
+        for (int k = 0; k <= N - M; k++)
+        {
+            if (p == t)
+            {
+                int j;
+                for (j = 0; j < M; j++)
+                {
+                    if (database[i][k + j] != query[j])
+                        break;
+                }
+
+                if (j == M)
+                {
+                    printf("\nMatch Found!\n");
+                    printf("Fingerprint Record: %s\n", database[i]);
+                    found = 1;
+                    break;
+                }
+            }
+
+            if (k < N - M)
+            {
+                t = (d * (t - database[i][k] * h) + database[i][k + M]) % q;
+
+                if (t < 0)
+                    t += q;
+            }
+        }
+
+        if (found)
+            break;
     }
 
     if (!found)
-        printf("No Match Found\n");
+        printf("\nNo Match Found!\n");
 
     return 0;
 }
